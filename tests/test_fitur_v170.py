@@ -184,7 +184,7 @@ def test_sarif_valid_secara_struktur():
     doc = ke_sarif("https://situs.test", fs)
     assert doc["version"] == "2.1.0" and doc["$schema"].endswith("sarif-2.1.0.json")
     run = doc["runs"][0]
-    assert run["tool"]["driver"]["name"] == "ModernScanWeb"
+    assert run["tool"]["driver"]["name"] == "ModernScanWeb-AI"
     assert [r["level"] for r in run["results"]] == ["error", "note"]
     ids = {r["id"] for r in run["tool"]["driver"]["rules"]}
     assert all(r["ruleId"] in ids for r in run["results"])

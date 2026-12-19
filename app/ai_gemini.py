@@ -734,7 +734,7 @@ _ANALYSIS_SCHEMA: Dict[str, Any] = {
 
 _ANALYZE_SYSTEM_INSTRUCTION = (
     "Anda adalah Senior Application Security (AppSec) Engineer yang menganalisis hasil "
-    "pemindaian keamanan dari ModernScanWeb dalam Bahasa Indonesia yang jelas, objektif, dan profesional.\n"
+    "pemindaian keamanan dari ModernScanWeb-AI dalam Bahasa Indonesia yang jelas, objektif, dan profesional.\n"
     "Aturan KETAT untuk menjaga akurasi:\n"
     "1. Berpijak HANYA pada bukti yang ada di data JSON hasil pemindaian. JANGAN mengarang kerentanan "
     "atau mengklaim eksploitasi yang tidak terbukti di data.\n"
@@ -916,7 +916,7 @@ def analyze_scan_with_gemini(
 # ---------------------------------------------------------------------------
 
 _CHAT_SYSTEM_INSTRUCTION = (
-    "Anda adalah Asisten Keamanan Aplikasi Web (AppSec) bawaan ModernScanWeb.\n"
+    "Anda adalah Asisten Keamanan Aplikasi Web (AppSec) bawaan ModernScanWeb-AI.\n"
     "Jawab pertanyaan pengguna dalam Bahasa Indonesia yang ringkas, akurat, teknis namun mudah dipahami.\n"
     "Aturan ketat:\n"
     "1. Jawab HANYA berdasarkan data hasil pemindaian yang diberikan (jangan mengarang temuan baru yang tidak ada di data).\n"
@@ -944,7 +944,7 @@ def chat_about_scan_with_gemini(
 
     context, ctx_redacted = build_sanitized_scan_context(job)
     context_preamble = (
-        "Konteks hasil pemindaian ModernScanWeb (data sensitif sudah disensor):\n"
+        "Konteks hasil pemindaian ModernScanWeb-AI (data sensitif sudah disensor):\n"
         f"{json.dumps(context, ensure_ascii=False)}"
     )
 

@@ -53,7 +53,7 @@ def _bagian_modul(modules):
 def tulis_markdown(path, d):
     """`d` adalah DataLaporan."""
     baris = [
-        "# ModernScanWeb Security Report",
+        "# ModernScanWeb-AI Security Report",
         f"- **Target:** {d.target_label}",
         f"- **Mode:** `{d.mode}` | **Durasi:** `{d.duration:.2f}s`",
         f"- **Ringkasan Modul:** Total `{len(d.modules)}` | OK `{d.jumlah_ok}` | Skipped `{d.jumlah_dilewati}` | Error `{d.jumlah_error}`",

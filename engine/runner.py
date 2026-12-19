@@ -149,7 +149,7 @@ def main(argv=None):
     if args.no_color or not sys.stdout.isatty():
         Color.disable()
     CONFIG["proxy"] = args.proxy
-    print(f"{Color.CYAN}{Color.BOLD}=== ModernScanWeb v{VERSION} | Audit keamanan untuk developer ==={Color.RESET}")
+    print(f"{Color.CYAN}{Color.BOLD}=== ModernScanWeb-AI v{VERSION} | Audit keamanan untuk developer ==={Color.RESET}")
     print("Gunakan hanya pada sistem milik sendiri atau dengan izin tertulis.")
 
     custom_headers = {}

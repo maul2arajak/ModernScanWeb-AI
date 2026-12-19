@@ -2,7 +2,7 @@
 
 VERSION = "1.7.0"
 CONFIG = {"proxy": None}  # diisi dari --proxy (mis. Burp Suite)
-USER_AGENT = f"Mozilla/5.0 (X11; Linux x86_64) ModernScanWeb/{VERSION}"
+USER_AGENT = f"Mozilla/5.0 (X11; Linux x86_64) ModernScanWeb-AI/{VERSION}"
 MAX_BODY = 1_000_000
 
 SEVERITY_RANK = {"INFO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}

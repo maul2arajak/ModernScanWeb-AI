@@ -21,7 +21,7 @@ def hitung_severity(findings):
 def susun_pesan(target, findings, duration):
     counts = hitung_severity(findings)
     return (
-        "**ModernScanWeb Security Report**\n"
+        "**ModernScanWeb-AI Security Report**\n"
         f"**Target:** `{target}`\n"
         f"**Durasi:** {duration:.2f}s | **Total Temuan:** {len(findings)}\n"
         + "\n".join(f"- {sev}: {counts[sev]}" for sev in URUTAN_SEVERITY)
@@ -36,7 +36,7 @@ def send_webhook(webhook_url, target, findings, duration):
     teks = susun_pesan(target, findings, duration)
     payload = json.dumps({"content": teks, "text": teks}).encode("utf-8")
     req = urllib.request.Request(webhook_url, data=payload,
-                                 headers={"Content-Type": "application/json", "User-Agent": f"ModernScanWeb-v{VERSION}"})
+                                 headers={"Content-Type": "application/json", "User-Agent": f"ModernScanWeb-AI-v{VERSION}"})
     try:
         # Alasan nosec B310: skema https divalidasi di awal send_webhook
         with urllib.request.urlopen(req, timeout=10) as resp:  # nosec B310

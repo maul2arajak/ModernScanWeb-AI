@@ -14,7 +14,7 @@ def _tulis_json(path, isi):
 def tulis_json(path, d):
     """`d` adalah DataLaporan."""
     _tulis_json(path, {
-        "tool": "ModernScanWeb",
+        "tool": "ModernScanWeb-AI",
         "target": {"host": d.host, "url": d.base_url},
         "mode": d.mode,
         "generated_at": datetime.datetime.now().isoformat(),

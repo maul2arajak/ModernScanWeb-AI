@@ -81,10 +81,10 @@ def tulis_html(path, d):
     waktu = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     dokumen = f"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8">
-<title>ModernScanWeb - {_e(d.host or 'code')}</title>
+<title>ModernScanWeb-AI - {_e(d.host or 'code')}</title>
 <style>{CSS}</style></head>
 <body>
-  <h1>ModernScanWeb Security Dashboard</h1>
+  <h1>ModernScanWeb-AI Security Dashboard</h1>
   <div class="meta">Target: {_e(d.target_label)} | Mode: {_e(d.mode)} | Waktu: {waktu}</div>
   <div class="stats">{_kotak_statistik(d)}</div>
   {_bagian_kategori(d)}

@@ -1,7 +1,7 @@
 @echo off
-title ModernScanWeb
+title ModernScanWeb-AI
 echo ============================================================
-echo   ModernScanWeb (Windows)
+echo   ModernScanWeb-AI (Windows)
 echo ============================================================
 
 if not exist venv (

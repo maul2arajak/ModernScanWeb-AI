@@ -50,8 +50,8 @@ def ke_sarif(target, findings):
         "version": "2.1.0",
         "runs": [{
             "tool": {"driver": {
-                "name": "ModernScanWeb", "version": VERSION,
-                "informationUri": "https://github.com/maul2arajak/ModernScanWeb",
+                "name": "ModernScanWeb-AI", "version": VERSION,
+                "informationUri": "https://github.com/maul2arajak/ModernScanWeb-AI",
                 "rules": list(rules.values()),
             }},
             "results": hasil,

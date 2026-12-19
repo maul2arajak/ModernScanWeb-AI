@@ -68,7 +68,7 @@ async function loadScanDetail(jobId) {
   const combined = [data.raw_output, data.error_output ? `[STDERR]\n${data.error_output}` : ""]
     .filter(Boolean)
     .join("\n");
-  state.lastRawOutput = combined || "(Menunggu hasil dari mesin ModernScanWeb...)";
+  state.lastRawOutput = combined || "(Menunggu hasil dari mesin ModernScanWeb-AI...)";
   if (els.outputBox) els.outputBox.textContent = state.lastRawOutput;
 
   els.downloadHtmlBtn.disabled = !data.has_html_report;
@@ -108,7 +108,7 @@ els.scanForm.addEventListener("submit", async (e) => {
   setScanningControls(true);
   if (els.stopScanBtn) els.stopScanBtn.disabled = true;
   setStatus("queued");
-  if (els.outputBox) els.outputBox.textContent = "Mengirim permintaan pemeriksaan ke server ModernScanWeb...";
+  if (els.outputBox) els.outputBox.textContent = "Mengirim permintaan pemeriksaan ke server ModernScanWeb-AI...";
   els.findingsBody.innerHTML = '<tr><td colspan="5" class="empty-cell">Sedang memeriksa target... Klik <strong>Stop Scan</strong> jika ingin membatalkan.</td></tr>';
 
   try {

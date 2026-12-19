@@ -21,12 +21,12 @@ from app.routes import ai, scans
 APP_STARTED_AT = time.monotonic()
 
 ASCII_ART = r"""
-  __  __           _                  ____                  __        __   _     
- |  \/  | ___   __| | ___ _ __ _ __  / ___|  ___ __ _ _ __  \ \      / /__| |__  
- | |\/| |/ _ \ / _` |/ _ \ '__| '_ \ \___ \ / __/ _` | '_ \  \ \ /\ / / _ \ '_ \ 
- | |  | | (_) | (_| |  __/ |  | | | | ___) | (_| (_| | | | |  \ V  V /  __/ |_) |
- |_|  |_|\___/ \__,_|\___|_|  |_| |_||____/ \___\__,_|_| |_|   \_/\_/ \___|_.__/ 
- ================================================================================"""
+  __  __           _                  ____                  __        __   _                 _      ___ 
+ |  \/  | ___   __| | ___ _ __ _ __  / ___|  ___ __ _ _ __  \ \      / /__| |__             / \    |_ _|
+ | |\/| |/ _ \ / _` |/ _ \ '__| '_ \ \___ \ / __/ _` | '_ \  \ \ /\ / / _ \ '_ \   _____   / _ \    | | 
+ | |  | | (_) | (_| |  __/ |  | | | | ___) | (_| (_| | | | |  \ V  V /  __/ |_) | |_____| / ___ \   | | 
+ |_|  |_|\___/ \__,_|\___|_|  |_| |_||____/ \___\__,_|_| |_|   \_/\_/ \___|_.__/         /_/   \_\ |___|
+ ======================================================================================================="""
 
 
 def _banner() -> str:
@@ -37,7 +37,7 @@ def _banner() -> str:
     )
     lines = [
         ASCII_ART,
-        "                        Alat Cek Keamanan Website",
+        "                                   Alat Cek Keamanan Website",
         f"  [ {APP_NAME}  |  {mode_label} ]",
     ]
     return "\n".join(lines) + "\n"
@@ -168,7 +168,7 @@ def prometheus_metrics():
         db.close()
 
     lines = [
-        "# HELP modernscan_uptime_seconds Waktu aktif server ModernScanWeb dalam detik.",
+        "# HELP modernscan_uptime_seconds Waktu aktif server ModernScanWeb-AI dalam detik.",
         "# TYPE modernscan_uptime_seconds gauge",
         f"modernscan_uptime_seconds {time.monotonic() - APP_STARTED_AT:.1f}",
         "# HELP modernscan_scans_total Total seluruh pemindaian yang tercatat.",

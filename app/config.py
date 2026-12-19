@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-APP_NAME = "ModernScanWeb"
+APP_NAME = "ModernScanWeb-AI"
 APP_VERSION = "1.7.0"
 
 BASE_DIR = Path(__file__).resolve().parent.parent

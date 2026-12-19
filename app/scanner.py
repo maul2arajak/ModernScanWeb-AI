@@ -51,7 +51,7 @@ def _tandai_dihentikan(job_id: str, folder: Path | None = None) -> None:
                 db.add(ScanFinding(
                     job_id=job_id,
                     severity=severity_baku(item),
-                    module=str(item.get("module", "ModernScanWeb"))[:120],
+                    module=str(item.get("module", "ModernScanWeb-AI"))[:120],
                     detail=str(item.get("detail", "")),
                     recommendation=item.get("fix"),
                 ))
@@ -101,7 +101,7 @@ def _simpan_hasil(job_id: str, proses: HasilProses, json_path: Path | None, html
             return
         for item in temuan:
             db.add(ScanFinding(job_id=job_id, severity=severity_baku(item),
-                               module=str(item.get("module", "ModernScanWeb"))[:120],
+                               module=str(item.get("module", "ModernScanWeb-AI"))[:120],
                                detail=str(item.get("detail", "")), recommendation=item.get("fix")))
         job.status = proses.status
         job.return_code = proses.return_code

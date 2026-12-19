@@ -1,4 +1,4 @@
-"""Argumen baris perintah (CLI) ModernScanWeb."""
+"""Argumen baris perintah (CLI) ModernScanWeb-AI."""
 
 import argparse
 import os
@@ -10,10 +10,10 @@ from engine.config import VERSION
 def parse_args(argv=None):
     p = argparse.ArgumentParser(
         prog="modernscan",
-        description=f"ModernScanWeb v{VERSION} - Web Security Audit, Burp/ZAP Integration, Code Audit & DevSecOps Runner")
+        description=f"ModernScanWeb-AI v{VERSION} - Web Security Audit, Burp/ZAP Integration, Code Audit & DevSecOps Runner")
     p.add_argument("target", nargs="?", default=None, help="Domain atau URL target (opsional bila memakai -l / --code / --burp-import)")
     p.add_argument("-l", "--list", dest="target_list", metavar="FILE", help="File berisi daftar target (1 per baris, # = komentar)")
-    p.add_argument("--version", action="version", version=f"ModernScanWeb {VERSION}")
+    p.add_argument("--version", action="version", version=f"ModernScanWeb-AI {VERSION}")
     p.add_argument("-m", "--mode", choices=["fast", "web", "sqlmap", "full", "teliti"], default="fast",
                    help="fast: wafw00f,whatweb,nmap,sslscan,sslyze | web: +subfinder,nuclei,nikto,ffuf,wpscan | "
                         "sqlmap | full: semuanya + nmap-vuln,dnsrecon,ZAP | "
