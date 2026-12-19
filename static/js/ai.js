@@ -589,7 +589,7 @@ async function syncAiForScan(scanData) {
       state.aiAnalysisJobId = targetJobId;
       state.aiAnalysisData = null;
       state.aiChatHistory = [];
-      setAiChatFullscreen(false);
+      resetAiChatView();
       renderChatMessages();
       if (els.aiAnalyzeBtn) els.aiAnalyzeBtn.classList.remove("hidden");
       if (els.aiReanalyzeBtn) els.aiReanalyzeBtn.classList.add("hidden");
@@ -645,7 +645,7 @@ function resetAiPanel() {
   state.aiAnalysisJobId = null;
   state.aiAnalysisData = null;
   state.aiChatHistory = [];
-  setAiChatFullscreen(false);
+  resetAiChatView();
   if (els.aiChatTargetPill) {
     els.aiChatTargetPill.textContent = "";
     els.aiChatTargetPill.classList.add("hidden");
@@ -755,8 +755,17 @@ function formatInlineSafe(rawText) {
 }
 
 // ---------------------------------------------------------------------------
-// Kontrol Layar Penuh & Ukuran Teks Chat AI (ala Gemini AI)
+// Kontrol Tampilan Chat AI: Normal, Kotak Mengambang, Minimize, & Layar Penuh
 // ---------------------------------------------------------------------------
+
+const SVG_EXPAND_PATHS =
+  '<polyline points="9 3 3 3 3 9"></polyline><line x1="3" y1="3" x2="10" y2="10"></line>' +
+  '<polyline points="15 21 21 21 21 15"></polyline><line x1="21" y1="21" x2="14" y2="14"></line>';
+const SVG_COLLAPSE_PATHS =
+  '<polyline points="4 14 10 14 10 20"></polyline><line x1="3" y1="21" x2="10" y2="14"></line>' +
+  '<polyline points="20 10 14 10 14 4"></polyline><line x1="21" y1="3" x2="14" y2="10"></line>';
+
+let aiChatPrevMode = "normal"; // normal | floating
 
 function getSavedChatFontSize() {
   try {
@@ -778,26 +787,77 @@ function applyChatFontSize(size) {
   if (els.aiChatFontIncBtn) els.aiChatFontIncBtn.disabled = clamped >= 21;
 }
 
-function setAiChatFullscreen(enabled) {
+function updateAiChatViewButtons() {
   if (!els.aiChatSection) return;
-  const active = Boolean(enabled);
-  els.aiChatSection.classList.toggle("is-fullscreen", active);
-  document.body.classList.toggle("ai-chat-lock-scroll", active);
+  const isFull = els.aiChatSection.classList.contains("is-fullscreen");
+  const isFloating = els.aiChatSection.classList.contains("is-floating");
+  const isMin = els.aiChatSection.classList.contains("is-minimized");
+
+  if (els.aiChatExpandIcon) {
+    els.aiChatExpandIcon.innerHTML = isFull ? SVG_COLLAPSE_PATHS : SVG_EXPAND_PATHS;
+  }
+  if (els.aiChatExpandLabel) {
+    els.aiChatExpandLabel.textContent = isFull ? "Perkecil" : "Layar Penuh";
+  }
   if (els.aiChatExpandBtn) {
-    els.aiChatExpandBtn.textContent = active ? "Perkecil (Esc)" : "Layar Penuh";
-    els.aiChatExpandBtn.title = active
-      ? "Kembalikan ukuran percakapan normal (atau tekan Esc)"
+    els.aiChatExpandBtn.title = isFull
+      ? "Keluar dari layar penuh (Esc)"
       : "Perbesar area percakapan ke layar penuh";
   }
-  if (active) {
-    if (els.aiChatMessages) {
-      els.aiChatMessages.scrollTop = els.aiChatMessages.scrollHeight;
-    }
-    els.aiChatInput?.focus();
+  if (els.aiChatDockBtn) {
+    els.aiChatDockBtn.classList.toggle("is-active", isFloating);
+    els.aiChatDockBtn.title = isFloating
+      ? "Kembalikan kotak chat ke dalam halaman"
+      : "Ubah jadi kotak mengambang (tetap terlihat saat scroll)";
+  }
+  if (els.aiChatMinimizeBtn) {
+    els.aiChatMinimizeBtn.classList.toggle("is-active", isMin);
+    els.aiChatMinimizeBtn.title = isMin
+      ? "Tampilkan kembali isi percakapan"
+      : "Kecilkan / lipat kotak percakapan";
   }
 }
 
+function setAiChatMode(mode) {
+  if (!els.aiChatSection) return;
+  const isFull = mode === "fullscreen";
+  const isFloating = mode === "floating";
+
+  if (isFull && !els.aiChatSection.classList.contains("is-fullscreen")) {
+    aiChatPrevMode = els.aiChatSection.classList.contains("is-floating") ? "floating" : "normal";
+  }
+
+  els.aiChatSection.classList.toggle("is-fullscreen", isFull);
+  els.aiChatSection.classList.toggle("is-floating", isFloating);
+  if (isFull) {
+    els.aiChatSection.classList.remove("is-minimized");
+  }
+  document.body.classList.toggle("ai-chat-lock-scroll", isFull);
+  updateAiChatViewButtons();
+
+  if (isFull || isFloating) {
+    if (els.aiChatMessages) {
+      els.aiChatMessages.scrollTop = els.aiChatMessages.scrollHeight;
+    }
+    if (isFull) els.aiChatInput?.focus();
+  }
+}
+
+function setAiChatFullscreen(enabled) {
+  setAiChatMode(enabled ? "fullscreen" : aiChatPrevMode);
+}
+
+function resetAiChatView() {
+  aiChatPrevMode = "normal";
+  if (els.aiChatSection) {
+    els.aiChatSection.classList.remove("is-fullscreen", "is-floating", "is-minimized");
+  }
+  document.body.classList.remove("ai-chat-lock-scroll");
+  updateAiChatViewButtons();
+}
+
 applyChatFontSize(getSavedChatFontSize());
+updateAiChatViewButtons();
 
 function renderSafeMarkdown(text, msgIdx) {
   const parts = String(text || "").split(/```([^\n`]*)\n?([\s\S]*?)```/g);
@@ -941,6 +1001,26 @@ document.addEventListener("keydown", (e) => {
 els.aiChatExpandBtn?.addEventListener("click", () => {
   const isFull = els.aiChatSection?.classList.contains("is-fullscreen");
   setAiChatFullscreen(!isFull);
+});
+
+els.aiChatDockBtn?.addEventListener("click", () => {
+  const isFloating = els.aiChatSection?.classList.contains("is-floating");
+  if (isFloating) {
+    els.aiChatSection.classList.remove("is-minimized");
+    setAiChatMode("normal");
+  } else {
+    els.aiChatSection.classList.remove("is-minimized");
+    setAiChatMode("floating");
+  }
+});
+
+els.aiChatMinimizeBtn?.addEventListener("click", () => {
+  if (!els.aiChatSection) return;
+  if (els.aiChatSection.classList.contains("is-fullscreen")) {
+    setAiChatMode(aiChatPrevMode);
+  }
+  els.aiChatSection.classList.toggle("is-minimized");
+  updateAiChatViewButtons();
 });
 
 els.aiChatFontDecBtn?.addEventListener("click", () => {

@@ -1384,7 +1384,25 @@ body.ai-chat-lock-scroll {
   gap: 6px;
 }
 
+.btn-icon-only {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 8px;
+}
+
+.btn-icon-only.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: var(--accent-border);
+}
+
 .btn-ai-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: var(--accent-soft);
   color: var(--accent-text);
   border-color: var(--accent-border);
@@ -1427,8 +1445,8 @@ body.ai-chat-lock-scroll {
   border-radius: 10px;
   padding: 14px 16px;
   min-height: 260px;
-  height: 420px;
-  max-height: 75vh;
+  height: 440px;
+  max-height: 78vh;
   resize: vertical;
   overflow-y: auto;
   display: flex;
@@ -1449,19 +1467,21 @@ body.ai-chat-lock-scroll {
   padding: 12px 16px;
   font-size: var(--ai-chat-font, 15px);
   line-height: 1.68;
-  max-width: 92%;
+  max-width: 100%;
   word-break: break-word;
 }
 
 .ai-chat-user {
   align-self: flex-end;
+  max-width: 82%;
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   color: var(--text);
 }
 
 .ai-chat-assistant {
-  align-self: flex-start;
+  align-self: stretch;
+  width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);
@@ -1530,6 +1550,79 @@ body.ai-chat-lock-scroll {
   flex: 1;
 }
 
+/* Mode Lipat / Kecil (Minimize) */
+.ai-chat-section.is-minimized .ai-quick-prompts,
+.ai-chat-section.is-minimized .ai-chat-messages,
+.ai-chat-section.is-minimized .ai-chat-form {
+  display: none;
+}
+
+.ai-chat-section.is-minimized .ai-chat-head {
+  margin-bottom: 0;
+}
+
+/* Mode Kotak Mengambang / Panel Samping (tetap terlihat saat scroll hasil scan) */
+.ai-chat-section.is-floating {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: min(500px, calc(100vw - 32px));
+  height: min(620px, calc(100vh - 96px));
+  z-index: 940;
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-chat-section.is-floating.is-minimized {
+  height: auto;
+  width: min(440px, calc(100vw - 32px));
+  padding: 11px 14px;
+}
+
+.ai-chat-section.is-floating .ai-chat-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+
+.ai-chat-section.is-floating.is-minimized .ai-chat-head {
+  padding-bottom: 0;
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.ai-chat-section.is-floating .ai-quick-prompts {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 8px;
+}
+
+.ai-chat-section.is-floating .ai-chip {
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+.ai-chat-section.is-floating .ai-chat-messages {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  resize: none;
+  margin-bottom: 10px;
+}
+
+.ai-chat-section.is-floating .ai-chat-target-pill {
+  max-width: 170px;
+}
+
 /* Mode Layar Penuh Chat AI (mirip antarmuka Gemini AI) */
 .ai-chat-section.is-fullscreen {
   position: fixed;
@@ -1548,7 +1641,7 @@ body.ai-chat-lock-scroll {
 .ai-chat-section.is-fullscreen .ai-chat-messages,
 .ai-chat-section.is-fullscreen .ai-chat-form {
   width: 100%;
-  max-width: 980px;
+  max-width: 1100px;
   margin-left: auto;
   margin-right: auto;
 }
@@ -1575,8 +1668,11 @@ body.ai-chat-lock-scroll {
 }
 
 .ai-chat-section.is-fullscreen .ai-chat-bubble {
-  max-width: 86%;
-  padding: 14px 18px;
+  padding: 16px 20px;
+}
+
+.ai-chat-section.is-fullscreen .ai-chat-user {
+  max-width: 72%;
 }
 
 .ai-chat-section.is-fullscreen .ai-chat-form input {
