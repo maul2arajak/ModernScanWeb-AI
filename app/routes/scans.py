@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 import app.config as app_cfg
 from app.database import get_db
 from app.models import ScanFinding, ScanJob
-from app.scanner import run_scan_job
+from app.scanner import cancel_scan_job, run_scan_job
 from app.scoring import grade_from_score, score_from_counts
 from app.schemas import (
     DeleteResultResponse,
@@ -170,6 +170,21 @@ def delete_all_scans(db: Session = Depends(get_db)):
         _delete_job(db, job)
         deleted += 1
     return DeleteResultResponse(deleted=deleted, skipped_active=skipped)
+
+
+@router.post("/{job_id}/stop", response_model=ScanSummaryResponse)
+def stop_scan(job_id: str, db: Session = Depends(get_db)):
+    """Hentikan pemindaian yang sedang antre atau berjalan."""
+    job = _get_job(db, job_id)
+    if job.status not in ACTIVE_STATUSES:
+        raise HTTPException(
+            status_code=409,
+            detail="Pemindaian ini sudah selesai atau tidak sedang berjalan.",
+        )
+    cancel_scan_job(job_id)
+    db.expire_all()
+    refreshed = _get_job(db, job_id)
+    return refreshed
 
 
 @router.get("/{job_id}", response_model=ScanDetailResponse)

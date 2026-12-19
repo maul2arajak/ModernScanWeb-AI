@@ -3,7 +3,6 @@
 import datetime
 import html
 
-from engine.config import VERSION
 from engine.katalog import KRITIS, PERINGATAN
 from engine.panduan_solusi import render_guide_html
 

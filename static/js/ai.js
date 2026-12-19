@@ -3,6 +3,7 @@
 const AI_LS_KEY = "msw_gemini_api_key";
 const AI_LS_MODEL = "msw_gemini_model";
 const AI_LS_STORAGE = "msw_gemini_storage_mode";
+const AI_LS_CHAT_FONT = "msw_ai_chat_font";
 
 function getBrowserApiKey() {
   try {
@@ -106,7 +107,8 @@ function updateAiStatusUi() {
     }
   }
 
-  const isFailedEmpty = state.currentJobStatus === "failed" && (state.lastFindings || []).length === 0;
+  const isFailedEmpty =
+    ["failed", "cancelled"].includes(state.currentJobStatus) && (state.lastFindings || []).length === 0;
   const scanAnalyzable = Boolean(
     state.currentJobId &&
     state.currentJobStatus &&
@@ -567,22 +569,36 @@ async function syncAiForScan(scanData) {
   }
 
   const targetJobId = scanData.id;
-  const isFailedEmpty = scanData.status === "failed" && (!scanData.findings || scanData.findings.length === 0);
+  const isFailedEmpty =
+    ["failed", "cancelled"].includes(scanData.status) && (!scanData.findings || scanData.findings.length === 0);
   const finished = !["queued", "running"].includes(scanData.status);
   updateAiStatusUi();
+
+  if (els.aiChatTargetPill) {
+    if (scanData.target) {
+      els.aiChatTargetPill.textContent = scanData.target;
+      els.aiChatTargetPill.classList.remove("hidden");
+    } else {
+      els.aiChatTargetPill.textContent = "";
+      els.aiChatTargetPill.classList.add("hidden");
+    }
+  }
 
   if (!finished || isFailedEmpty) {
     if (state.aiAnalysisJobId !== targetJobId || isFailedEmpty) {
       state.aiAnalysisJobId = targetJobId;
       state.aiAnalysisData = null;
       state.aiChatHistory = [];
+      setAiChatFullscreen(false);
       renderChatMessages();
       if (els.aiAnalyzeBtn) els.aiAnalyzeBtn.classList.remove("hidden");
       if (els.aiReanalyzeBtn) els.aiReanalyzeBtn.classList.add("hidden");
       if (els.aiChatSection) els.aiChatSection.classList.add("hidden");
       if (els.aiAnalysisContainer) {
         els.aiAnalysisContainer.innerHTML = isFailedEmpty
-          ? '<p class="empty-note">Pemindaian ini gagal tanpa temuan sehingga analisis AI dinonaktifkan untuk menghemat kuota API Anda.</p>'
+          ? `<p class="empty-note">Pemindaian ini ${
+              scanData.status === "cancelled" ? "dihentikan" : "gagal"
+            } tanpa temuan sehingga analisis AI dinonaktifkan untuk menghemat kuota API Anda.</p>`
           : '<p class="empty-note">Menunggu pemindaian selesai sebelum analisis AI dapat dijalankan.</p>';
       }
     }
@@ -629,6 +645,11 @@ function resetAiPanel() {
   state.aiAnalysisJobId = null;
   state.aiAnalysisData = null;
   state.aiChatHistory = [];
+  setAiChatFullscreen(false);
+  if (els.aiChatTargetPill) {
+    els.aiChatTargetPill.textContent = "";
+    els.aiChatTargetPill.classList.add("hidden");
+  }
   if (els.aiAnalyzeBtn) els.aiAnalyzeBtn.classList.remove("hidden");
   if (els.aiReanalyzeBtn) els.aiReanalyzeBtn.classList.add("hidden");
   if (els.aiChatSection) els.aiChatSection.classList.add("hidden");
@@ -694,9 +715,9 @@ async function runAiAnalysis(force = false) {
 // Chat Interaktif Hasil Scan (XSS-Safe Markdown-Lite Renderer)
 // ---------------------------------------------------------------------------
 
-function formatInlineSafe(rawText) {
-  // Pisahkan inline `code` terlebih dahulu agar **bold** di dalam kode tidak rusak
-  const segments = String(rawText || "").split(/(`[^`]+`)/g);
+function formatInlineLine(rawLine) {
+  // Pisahkan inline `code` terlebih dahulu agar **bold** / *italic* di dalam kode tidak rusak
+  const segments = String(rawLine || "").split(/(`[^`]+`)/g);
   return segments
     .map((seg) => {
       if (seg.startsWith("`") && seg.endsWith("`") && seg.length >= 2) {
@@ -704,10 +725,79 @@ function formatInlineSafe(rawText) {
       }
       return escapeHtml(seg)
         .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-        .replace(/\n/g, "<br>");
+        .replace(/(^|[\s(])\*([^*\n]+)\*(?=$|[\s.,;:!?)])/g, "$1<em>$2</em>");
     })
     .join("");
 }
+
+function formatInlineSafe(rawText) {
+  const lines = String(rawText || "").split(/\r?\n/);
+  const htmlLines = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const headingMatch = line.match(/^\s*#{1,4}\s+(.+)$/);
+    if (headingMatch) {
+      htmlLines.push(`<div class="ai-md-h">${formatInlineLine(headingMatch[1])}</div>`);
+      continue;
+    }
+    const bulletMatch = line.match(/^\s*[-*]\s+(.+)$/);
+    if (bulletMatch) {
+      htmlLines.push(`<div class="ai-md-li"><span class="ai-md-dot">&bull;</span><span>${formatInlineLine(bulletMatch[1])}</span></div>`);
+      continue;
+    }
+    if (!line.trim()) {
+      htmlLines.push('<div class="ai-md-gap"></div>');
+      continue;
+    }
+    htmlLines.push(`<div class="ai-md-p">${formatInlineLine(line)}</div>`);
+  }
+  return htmlLines.join("");
+}
+
+// ---------------------------------------------------------------------------
+// Kontrol Layar Penuh & Ukuran Teks Chat AI (ala Gemini AI)
+// ---------------------------------------------------------------------------
+
+function getSavedChatFontSize() {
+  try {
+    const val = parseInt(localStorage.getItem(AI_LS_CHAT_FONT) || "15", 10);
+    if (!Number.isNaN(val) && val >= 13 && val <= 21) return val;
+  } catch (_) {}
+  return 15;
+}
+
+function applyChatFontSize(size) {
+  const clamped = Math.max(13, Math.min(21, size));
+  try {
+    localStorage.setItem(AI_LS_CHAT_FONT, String(clamped));
+  } catch (_) {}
+  if (els.aiChatSection) {
+    els.aiChatSection.style.setProperty("--ai-chat-font", `${clamped}px`);
+  }
+  if (els.aiChatFontDecBtn) els.aiChatFontDecBtn.disabled = clamped <= 13;
+  if (els.aiChatFontIncBtn) els.aiChatFontIncBtn.disabled = clamped >= 21;
+}
+
+function setAiChatFullscreen(enabled) {
+  if (!els.aiChatSection) return;
+  const active = Boolean(enabled);
+  els.aiChatSection.classList.toggle("is-fullscreen", active);
+  document.body.classList.toggle("ai-chat-lock-scroll", active);
+  if (els.aiChatExpandBtn) {
+    els.aiChatExpandBtn.textContent = active ? "Perkecil (Esc)" : "Layar Penuh";
+    els.aiChatExpandBtn.title = active
+      ? "Kembalikan ukuran percakapan normal (atau tekan Esc)"
+      : "Perbesar area percakapan ke layar penuh";
+  }
+  if (active) {
+    if (els.aiChatMessages) {
+      els.aiChatMessages.scrollTop = els.aiChatMessages.scrollHeight;
+    }
+    els.aiChatInput?.focus();
+  }
+}
+
+applyChatFontSize(getSavedChatFontSize());
 
 function renderSafeMarkdown(text, msgIdx) {
   const parts = String(text || "").split(/```([^\n`]*)\n?([\s\S]*?)```/g);
@@ -838,9 +928,27 @@ els.aiSettingsModal?.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && els.aiSettingsModal && !els.aiSettingsModal.classList.contains("hidden")) {
+  if (e.key !== "Escape") return;
+  if (els.aiSettingsModal && !els.aiSettingsModal.classList.contains("hidden")) {
     closeAiSettingsModal();
+    return;
   }
+  if (els.aiChatSection && els.aiChatSection.classList.contains("is-fullscreen")) {
+    setAiChatFullscreen(false);
+  }
+});
+
+els.aiChatExpandBtn?.addEventListener("click", () => {
+  const isFull = els.aiChatSection?.classList.contains("is-fullscreen");
+  setAiChatFullscreen(!isFull);
+});
+
+els.aiChatFontDecBtn?.addEventListener("click", () => {
+  applyChatFontSize(getSavedChatFontSize() - 1);
+});
+
+els.aiChatFontIncBtn?.addEventListener("click", () => {
+  applyChatFontSize(getSavedChatFontSize() + 1);
 });
 
 els.aiKeyRevealBtn?.addEventListener("click", () => {

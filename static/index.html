@@ -86,6 +86,7 @@
           </div>
           <div class="field-action">
             <button id="scanBtn" type="submit" class="btn btn-primary btn-lg">Mulai Cek</button>
+            <button id="stopScanBtn" type="button" class="btn btn-danger btn-lg hidden" title="Hentikan pemindaian yang sedang berlangsung">Stop Scan</button>
           </div>
         </div>
         <div class="checks">
@@ -182,8 +183,16 @@
       </div>
       <div id="aiChatSection" class="ai-chat-section hidden">
         <div class="ai-chat-head">
-          <h3>Tanya Asisten AI tentang Hasil Scan Ini</h3>
-          <button id="aiClearChatBtn" class="btn btn-sm" type="button">Bersihkan Chat</button>
+          <div class="ai-chat-title-wrap">
+            <h3>Tanya Asisten AI tentang Hasil Scan Ini</h3>
+            <span id="aiChatTargetPill" class="ai-chat-target-pill hidden"></span>
+          </div>
+          <div class="ai-chat-actions">
+            <button id="aiChatFontDecBtn" class="btn btn-sm" type="button" title="Perkecil ukuran teks chat">A-</button>
+            <button id="aiChatFontIncBtn" class="btn btn-sm" type="button" title="Perbesar ukuran teks chat">A+</button>
+            <button id="aiChatExpandBtn" class="btn btn-sm btn-ai-expand" type="button" title="Perbesar area percakapan ke layar penuh">Layar Penuh</button>
+            <button id="aiClearChatBtn" class="btn btn-sm" type="button">Bersihkan Chat</button>
+          </div>
         </div>
         <div class="ai-quick-prompts" id="aiQuickPrompts">
           <button type="button" class="ai-chip" data-ai-prompt="Urutkan 3 perbaikan paling cepat (quick wins) yang paling berdampak dari hasil scan ini.">Quick wins perbaikan</button>

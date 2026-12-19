@@ -146,4 +146,4 @@ def test_triage_stats_health_and_metrics_endpoints():
 
 def test_html_report_theme_supports_print_pdf():
     assert "@media print" in HTML_REPORT_CSS
-    assert "#f3f6fa" in HTML_REPORT_CSS
+    assert "#0f172a" in HTML_REPORT_CSS

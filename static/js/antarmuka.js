@@ -9,6 +9,7 @@ function setStatus(status) {
     completed: "SELESAI",
     failed: "GAGAL",
     timeout: "WAKTU HABIS",
+    cancelled: "DIHENTIKAN",
   };
   els.statusBadge.textContent = labelMap[s] || s.toUpperCase();
   els.statusBadge.className = `badge st-${s}`;

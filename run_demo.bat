@@ -1,7 +1,7 @@
 @echo off
-title ModernScanWeb - Demo Server
+title ModernScanWeb
 echo ============================================================
-echo   ModernScanWeb - Peluncur Demo (Windows)
+echo   ModernScanWeb (Windows)
 echo ============================================================
 
 if not exist venv (

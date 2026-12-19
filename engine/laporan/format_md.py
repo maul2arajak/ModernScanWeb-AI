@@ -1,6 +1,5 @@
 """Laporan Markdown: ringkasan, hasil per kategori, daftar temuan, panduan perbaikan, durasi, dan detail modul."""
 
-from engine.config import VERSION
 from engine.panduan_solusi import render_guide_md
 
 from .data import STATUS_LABEL, label_yakin, urut_durasi

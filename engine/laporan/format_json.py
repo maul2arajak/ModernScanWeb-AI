@@ -3,7 +3,6 @@
 import datetime
 import json
 
-from engine.config import VERSION
 from engine.sarif import ke_sarif
 
 

@@ -12,7 +12,7 @@ MODE="local"
 [ "${1:-}" = "--lan" ] && MODE="lan"
 
 echo "============================================================"
-echo "  ModernScanWeb - Peluncur Demo"
+echo "  ModernScanWeb"
 echo "============================================================"
 
 # 1) Buat virtual environment agar tidak bentrok dengan Python sistem Kali

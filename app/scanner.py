@@ -17,14 +17,16 @@ from app.proses_scan import HasilProses, batas_waktu, jalankan_engine, susun_per
 
 SCAN_SEMAPHORE = asyncio.Semaphore(MAX_CONCURRENT_SCANS)
 REPORTS_ROOT.mkdir(parents=True, exist_ok=True)
+ACTIVE_SCAN_TASKS: dict[str, asyncio.Task] = {}
+CANCELLED_JOBS: set[str] = set()
 
 
 def _tandai_berjalan(job_id: str) -> bool:
-    """Ubah status job menjadi running. False bila job sudah tidak ada (mis. dihapus pengguna)."""
+    """Ubah status job menjadi running. False bila job sudah tidak ada atau sudah dibatalkan."""
     db = SessionLocal()
     try:
         job = db.query(ScanJob).filter(ScanJob.id == job_id).first()
-        if not job:
+        if not job or job.status == "cancelled" or job_id in CANCELLED_JOBS:
             return False
         job.status = "running"
         job.started_at = datetime.now(timezone.utc)
@@ -32,6 +34,54 @@ def _tandai_berjalan(job_id: str) -> bool:
         return True
     finally:
         db.close()
+
+
+def _tandai_dihentikan(job_id: str, folder: Path | None = None) -> None:
+    """Tandai job sebagai dihentikan oleh pengguna dan simpan temuan parsial jika ada."""
+    json_path, html_path = _cari_laporan(folder) if folder and folder.exists() else (None, None)
+    temuan = ambil_temuan(json_path) if json_path else []
+    jumlah = hitung_severity(temuan)
+    db = SessionLocal()
+    try:
+        job = db.query(ScanJob).filter(ScanJob.id == job_id).first()
+        if not job:
+            return
+        if temuan and not job.findings:
+            for item in temuan:
+                db.add(ScanFinding(
+                    job_id=job_id,
+                    severity=severity_baku(item),
+                    module=str(item.get("module", "ModernScanWeb"))[:120],
+                    detail=str(item.get("detail", "")),
+                    recommendation=item.get("fix"),
+                ))
+            job.total_findings = sum(jumlah.values())
+            job.critical_count, job.high_count, job.medium_count = (
+                jumlah["CRITICAL"], jumlah["HIGH"], jumlah["MEDIUM"]
+            )
+            job.low_count, job.info_count = jumlah["LOW"], jumlah["INFO"]
+        job.status = "cancelled"
+        job.error_output = "Pemindaian dihentikan oleh pengguna."
+        if json_path and not job.report_json_path:
+            job.report_json_path = str(json_path)
+        if html_path and not job.report_html_path:
+            job.report_html_path = str(html_path)
+        job.finished_at = datetime.now(timezone.utc)
+        db.commit()
+    finally:
+        db.close()
+
+
+def cancel_scan_job(job_id: str) -> bool:
+    """Hentikan scan yang sedang antre atau berjalan beserta seluruh proses anaknya."""
+    CANCELLED_JOBS.add(job_id)
+    folder = REPORTS_ROOT / job_id
+    _tandai_dihentikan(job_id, folder)
+    task = ACTIVE_SCAN_TASKS.get(job_id)
+    if task is not None and not task.done():
+        task.cancel()
+        return True
+    return True
 
 
 def _cari_laporan(folder: Path) -> tuple[Path | None, Path | None]:
@@ -82,14 +132,28 @@ async def run_scan_job(
     """Jalankan satu scan di latar belakang."""
     folder = REPORTS_ROOT / job_id
     folder.mkdir(parents=True, exist_ok=True)
-    async with SCAN_SEMAPHORE:
-        if not _tandai_berjalan(job_id):
-            return
-        batas_scan, tool_timeout = batas_waktu(mode)
-        cmd = susun_perintah(
-            target, mode, builtin_only, authorized, no_dns, tool_timeout, folder,
-            cookie=cookie, custom_headers=custom_headers,
-        )
-        proses = await jalankan_engine(cmd, batas_scan)
-        json_path, html_path = _cari_laporan(folder)
-        _simpan_hasil(job_id, proses, json_path, html_path)
+    current_task = asyncio.current_task()
+    if current_task is not None:
+        ACTIVE_SCAN_TASKS[job_id] = current_task
+    try:
+        async with SCAN_SEMAPHORE:
+            if job_id in CANCELLED_JOBS or not _tandai_berjalan(job_id):
+                if job_id in CANCELLED_JOBS:
+                    _tandai_dihentikan(job_id, folder)
+                return
+            batas_scan, tool_timeout = batas_waktu(mode)
+            cmd = susun_perintah(
+                target, mode, builtin_only, authorized, no_dns, tool_timeout, folder,
+                cookie=cookie, custom_headers=custom_headers,
+            )
+            proses = await jalankan_engine(cmd, batas_scan)
+            if job_id in CANCELLED_JOBS:
+                _tandai_dihentikan(job_id, folder)
+                return
+            json_path, html_path = _cari_laporan(folder)
+            _simpan_hasil(job_id, proses, json_path, html_path)
+    except asyncio.CancelledError:
+        _tandai_dihentikan(job_id, folder)
+    finally:
+        ACTIVE_SCAN_TASKS.pop(job_id, None)
+        CANCELLED_JOBS.discard(job_id)

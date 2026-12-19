@@ -167,10 +167,10 @@ async def analyze_scan(
 
     # Muat relasi findings terlebih dahulu
     findings_loaded = list(job.findings)
-    if job.status == "failed" and not findings_loaded:
+    if job.status in ("failed", "cancelled") and not findings_loaded:
         raise HTTPException(
             status_code=400,
-            detail="Pemindaian ini gagal dan tidak memiliki temuan untuk dianalisis.",
+            detail="Pemindaian ini berhenti tanpa temuan untuk dianalisis.",
         )
 
     # Jika sudah ada cache dan user tidak meminta analisis ulang, kembalikan langsung (hemat kuota)
@@ -218,10 +218,10 @@ async def chat_about_scan(
         )
 
     findings_loaded = list(job.findings)
-    if job.status == "failed" and not findings_loaded:
+    if job.status in ("failed", "cancelled") and not findings_loaded:
         raise HTTPException(
             status_code=400,
-            detail="Pemindaian ini gagal dan tidak memiliki temuan untuk didiskusikan.",
+            detail="Pemindaian ini berhenti tanpa temuan untuk didiskusikan.",
         )
 
     api_key, _ = resolve_api_key(x_gemini_api_key)

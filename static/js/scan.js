@@ -1,4 +1,44 @@
-// Memulai scan, memantau statusnya (polling), dan memuat detail hasil.
+// Memulai scan, menghentikan scan, memantau statusnya (polling), dan memuat detail hasil.
+
+function setScanningControls(isActive) {
+  if (els.scanBtn) els.scanBtn.disabled = Boolean(isActive);
+  if (els.stopScanBtn) {
+    els.stopScanBtn.classList.toggle("hidden", !isActive);
+    els.stopScanBtn.disabled = !isActive;
+    els.stopScanBtn.textContent = "Stop Scan";
+  }
+}
+
+async function stopScanById(jobId) {
+  if (!jobId) return;
+  if (els.stopScanBtn && state.currentJobId === jobId) {
+    els.stopScanBtn.disabled = true;
+    els.stopScanBtn.textContent = "Menghentikan...";
+  }
+  try {
+    const res = await api(`/api/scans/${encodeURIComponent(jobId)}/stop`, { method: "POST" });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      alert(err.detail || "Gagal menghentikan pemindaian.");
+      if (state.currentJobId === jobId) await loadScanDetail(jobId);
+      return;
+    }
+    if (state.currentJobId === jobId) {
+      if (state.pollTimer) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+      }
+      await loadScanDetail(jobId);
+    }
+    loadHistory();
+  } catch (err) {
+    alert(`Gagal terhubung ke server: ${err.message}`);
+    if (els.stopScanBtn && state.currentJobId === jobId) {
+      els.stopScanBtn.disabled = false;
+      els.stopScanBtn.textContent = "Stop Scan";
+    }
+  }
+}
 
 async function loadScanDetail(jobId) {
   const res = await api(`/api/scans/${jobId}`);
@@ -8,8 +48,15 @@ async function loadScanDetail(jobId) {
   state.currentJobId = jobId;
   state.currentJobStatus = data.status;
   setStatus(data.status);
-  if (data.status === "queued" || data.status === "running") {
-    els.findingsBody.innerHTML = '<tr><td colspan="5" class="empty-cell">Sedang memeriksa target... Mohon tunggu hingga selesai.</td></tr>';
+
+  const isActive = data.status === "queued" || data.status === "running";
+  setScanningControls(isActive);
+
+  if (isActive) {
+    els.findingsBody.innerHTML = '<tr><td colspan="5" class="empty-cell">Sedang memeriksa target... Klik <strong>Stop Scan</strong> jika ingin membatalkan.</td></tr>';
+  } else if (data.status === "cancelled" && (!data.findings || data.findings.length === 0)) {
+    els.findingsBody.innerHTML = '<tr><td colspan="5" class="empty-cell">Pemindaian dihentikan oleh pengguna.</td></tr>';
+    els.solutionsContainer.innerHTML = '<p class="empty-note">Pemindaian dibatalkan sebelum selesai. Klik <strong>Mulai Cek</strong> untuk memindai ulang.</p>';
   } else if ((data.status === "failed" || data.status === "timeout") && (data.status === "failed" || !data.findings || data.findings.length === 0)) {
     const errMsg = data.error_output || (data.status === "timeout" ? "Waktu pemindaian habis." : "Pemindaian gagal dijalankan.");
     els.findingsBody.innerHTML = `<tr><td colspan="5" class="empty-cell">Gagal: ${escapeHtml(errMsg)}</td></tr>`;
@@ -42,20 +89,27 @@ function startPolling(jobId) {
   state.pollTimer = setInterval(async () => {
     const data = await loadScanDetail(jobId);
     if (!data) return;
-    if (["completed", "failed", "timeout"].includes(data.status)) {
+    if (["completed", "failed", "timeout", "cancelled"].includes(data.status)) {
       clearInterval(state.pollTimer);
-      els.scanBtn.disabled = false;
+      state.pollTimer = null;
+      setScanningControls(false);
       loadHistory();
     }
   }, 2000);
 }
 
+els.stopScanBtn?.addEventListener("click", () => {
+  if (!state.currentJobId) return;
+  stopScanById(state.currentJobId);
+});
+
 els.scanForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  els.scanBtn.disabled = true;
+  setScanningControls(true);
+  if (els.stopScanBtn) els.stopScanBtn.disabled = true;
   setStatus("queued");
   if (els.outputBox) els.outputBox.textContent = "Mengirim permintaan pemeriksaan ke server ModernScanWeb...";
-  els.findingsBody.innerHTML = '<tr><td colspan="5" class="empty-cell">Sedang memeriksa target...</td></tr>';
+  els.findingsBody.innerHTML = '<tr><td colspan="5" class="empty-cell">Sedang memeriksa target... Klik <strong>Stop Scan</strong> jika ingin membatalkan.</td></tr>';
 
   try {
     const rawHeaders = els.authHeadersInput ? els.authHeadersInput.value : "";
@@ -87,9 +141,12 @@ els.scanForm.addEventListener("submit", async (e) => {
       setStatus("failed");
       if (els.outputBox) els.outputBox.textContent = `Error: ${msg}`;
       els.findingsBody.innerHTML = `<tr><td colspan="5" class="empty-cell">Gagal: ${escapeHtml(msg)}</td></tr>`;
-      els.scanBtn.disabled = false;
+      setScanningControls(false);
       return;
     }
+    state.currentJobId = data.id;
+    state.currentJobStatus = data.status;
+    setScanningControls(true);
     if (els.outputBox) els.outputBox.textContent = `ID Tugas: ${data.id}\nStatus: ${data.status}\nMenjalankan pemeriksaan...`;
     loadHistory();
     startPolling(data.id);
@@ -97,6 +154,6 @@ els.scanForm.addEventListener("submit", async (e) => {
     setStatus("failed");
     if (els.outputBox) els.outputBox.textContent = `Gagal terhubung ke server: ${err.message}`;
     els.findingsBody.innerHTML = `<tr><td colspan="5" class="empty-cell">Terjadi kesalahan: ${escapeHtml(err.message)}</td></tr>`;
-    els.scanBtn.disabled = false;
+    setScanningControls(false);
   }
 });

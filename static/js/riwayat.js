@@ -96,8 +96,11 @@ async function loadHistory() {
           <td class="muted">${escapeHtml(formatDate(r.created_at))}</td>
           <td class="row-actions">
             <button class="btn btn-sm" type="button" data-action="open" data-id="${escapeHtml(r.id)}">Buka</button>
-            <button class="btn btn-sm btn-danger" type="button" data-action="delete" data-id="${escapeHtml(r.id)}"
-              ${active ? 'disabled title="Tidak bisa dihapus saat masih berjalan"' : ""}>Hapus</button>
+            ${
+              active
+                ? `<button class="btn btn-sm btn-danger" type="button" data-action="stop" data-id="${escapeHtml(r.id)}">Stop</button>`
+                : `<button class="btn btn-sm btn-danger" type="button" data-action="delete" data-id="${escapeHtml(r.id)}">Hapus</button>`
+            }
           </td>
         </tr>`;
       })
@@ -106,7 +109,10 @@ async function loadHistory() {
 }
 
 async function inspectJob(jobId) {
-  await loadScanDetail(jobId);
+  const data = await loadScanDetail(jobId);
+  if (data && ACTIVE_STATUSES.includes(data.status) && typeof startPolling === "function") {
+    startPolling(jobId);
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -178,6 +184,7 @@ document.addEventListener("click", (e) => {
   if (!btn || btn.disabled) return;
   const { action, id, key } = btn.dataset;
   if (action === "open") inspectJob(id);
+  else if (action === "stop" && typeof stopScanById === "function") stopScanById(id);
   else if (action === "delete") deleteJob(id);
   else if (action === "solution") focusSolution(key);
   else if (action === "copy") copySnippet(key);
