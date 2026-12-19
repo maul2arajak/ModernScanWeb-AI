@@ -1,0 +1,65 @@
+name: "ModernScanWeb Security Audit"
+description: "Jalankan audit keamanan website & API (OWASP Top 10, JWT/GraphQL/OpenAPI, SARIF 2.1.0) langsung di GitHub Actions CI/CD."
+branding:
+  icon: "shield"
+  color: "teal"
+
+inputs:
+  target:
+    description: "URL atau domain target yang akan dipindai (wajib milik sendiri / staging berizin)"
+    required: true
+  mode:
+    description: "Mode pemindaian: fast, web, full"
+    required: false
+    default: "fast"
+  builtin-only:
+    description: "Hanya jalankan modul bawaan pasif tanpa tool eksternal (true/false)"
+    required: false
+    default: "true"
+  authorized:
+    description: "Konfirmasi izin pemindaian target (true/false)"
+    required: false
+    default: "true"
+  fail-on:
+    description: "Gagalkan workflow CI jika ditemukan kerentanan >= level ini (CRITICAL, HIGH, MEDIUM, LOW, atau kosong)"
+    required: false
+    default: "HIGH"
+  output-dir:
+    description: "Direktori penyimpanan laporan hasil scan"
+    required: false
+    default: "modernscan-reports"
+
+outputs:
+  reports-dir:
+    description: "Folder hasil laporan HTML, JSON, Markdown, dan SARIF"
+    value: ${{ inputs.output-dir }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Siapkan Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Pasang dependensi ModernScanWeb
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r "${{ github.action_path }}/requirements.txt"
+
+    - name: Jalankan ModernScanWeb Audit
+      shell: bash
+      run: |
+        mkdir -p "${{ inputs.output-dir }}"
+        ARGS=("${{ inputs.target }}" "-m" "${{ inputs.mode }}" "-f" "all" "-o" "${{ inputs.output-dir }}")
+        if [ "${{ inputs.builtin-only }}" = "true" ]; then
+          ARGS+=("--builtin-only")
+        fi
+        if [ "${{ inputs.authorized }}" = "true" ]; then
+          ARGS+=("--authorized")
+        fi
+        if [ -n "${{ inputs.fail-on }}" ]; then
+          ARGS+=("--fail-on" "${{ inputs.fail-on }}")
+        fi
+        python "${{ github.action_path }}/modernscan.py" "${ARGS[@]}"

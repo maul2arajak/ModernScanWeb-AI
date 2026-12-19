@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ModernScanWeb — Cek Keamanan Website</title>
+  <link rel="icon" type="image/png" href="/static/img/logo.png" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/static/img/logo.png" alt="Logo ModernScanWeb" />
+        <div class="brand-text">
+          <span class="brand-name">ModernScanWeb</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="aiSettingsBtn" class="btn btn-sm btn-ai-trigger" type="button" title="Atur API Key Gemini milik sendiri (BYOK)">
+          <span id="aiStatusDot" class="ai-dot" aria-hidden="true"></span>
+          <span>Pengaturan AI</span>
+        </button>
+        <button id="themeToggleBtn" class="btn btn-sm" type="button" aria-label="Ganti tema tampilan">Mode Gelap</button>
+        <button id="toggleInfoBtn" class="btn btn-sm" type="button">Sembunyikan Info</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="ascii-banner-wrap">
+      <pre class="ascii-banner">  __  __           _                  ____                  __        __   _     
+ |  \/  | ___   __| | ___ _ __ _ __  / ___|  ___ __ _ _ __  \ \      / /__| |__  
+ | |\/| |/ _ \ / _` |/ _ \ '__| '_ \ \___ \ / __/ _` | '_ \  \ \ /\ / / _ \ '_ \ 
+ | |  | | (_) | (_| |  __/ |  | | | | ___) | (_| (_| | | | |  \ V  V /  __/ |_) |
+ |_|  |_|\___/ \__,_|\___|_|  |_| |_||____/ \___\__,_|_| |_|   \_/\_/ \___|_.__/ 
+ ================================================================================</pre>
+      <div class="banner-subtitle">Alat Cek Keamanan Website</div>
+    </div>
+
+    <section id="infoPanel" class="panel">
+      <div class="panel-head">
+        <h2>Cara Kerja (3 Langkah Mudah)</h2>
+        <button id="modePolicyBadge" class="badge st-completed" type="button">Semua Mode Aktif</button>
+      </div>
+      <div class="steps-grid">
+        <div class="step-item">
+          <span class="step-num">Langkah 1</span>
+          <h3>Masukkan Link Website</h3>
+          <p>Ketik alamat website milikmu atau web latihan yang sudah memiliki izin uji.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">Langkah 2</span>
+          <h3>Pemindaian Otomatis</h3>
+          <p>Sistem mengecek HTTPS, cookie, header keamanan, file bocor, hingga alat tambahan lalu menghitung skornya.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">Langkah 3</span>
+          <h3>Lihat Nilai &amp; Solusi</h3>
+          <p>Nilai A+ sampai F untuk 12 kategori, perbandingan dengan cek sebelumnya, daftar temuan, dan cara perbaikan tampil di bawah.</p>
+        </div>
+      </div>
+      <div id="policyNote" class="policy-bar"></div>
+    </section>
+
+    <section class="panel panel-primary">
+      <div class="panel-head">
+        <h2>Cek Website</h2>
+        <span id="statusBadge" class="badge st-idle">SIAP</span>
+      </div>
+      <form id="scanForm">
+        <div class="scan-row">
+          <div class="field-group">
+            <label class="field-label" for="targetInput">Alamat Website (URL)</label>
+            <input id="targetInput" type="text" placeholder="Contoh: https://website-kamu.com" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="modeSelect">Mode Pemeriksaan</label>
+            <select id="modeSelect">
+              <option value="fast">Cek Cepat</option>
+              <option value="web">Cek Web</option>
+              <option value="sqlmap">SQLMap</option>
+              <option value="full">Cek Lengkap</option>
+              <option value="teliti">Cek Teliti (lama)</option>
+            </select>
+          </div>
+          <div class="field-action">
+            <button id="scanBtn" type="submit" class="btn btn-primary btn-lg">Mulai Cek</button>
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check-item"><input id="builtinOnly" type="checkbox" /> <span>Cek Bawaan Saja (Pasif)</span></label>
+          <label class="check-item"><input id="noDnsCheck" type="checkbox" /> <span>Lewati Cek Email (SPF/DMARC)</span></label>
+          <label class="check-item check-required"><input id="authorizedCheck" type="checkbox" required /> <span>Website ini milik saya / sudah ada izin</span></label>
+        </div>
+        <details class="advanced-opts">
+          <summary>Opsi Lanjutan: Authenticated Scan (Cookie / Custom Header)</summary>
+          <div class="advanced-grid">
+            <div class="field-group">
+              <label class="field-label" for="authCookieInput">Session Cookie (opsional)</label>
+              <input id="authCookieInput" type="text" placeholder="Contoh: sessionid=abc123; csrftoken=xyz" autocomplete="off" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="authHeadersInput">Custom Header (opsional, 1 baris = 1 header)</label>
+              <textarea id="authHeadersInput" rows="2" placeholder="Contoh:&#10;Authorization: Bearer eyJhbGci..."></textarea>
+            </div>
+          </div>
+          <p class="muted" style="margin:8px 0 0;">Kredensial hanya dipakai sementara saat pemindaian berjalan dan tidak disimpan ke database maupun log.</p>
+        </details>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Hasil Pemeriksaan</h2>
+        <div class="top-actions export-actions" aria-label="Unduh laporan">
+          <span class="export-label">Unduh:</span>
+          <button id="downloadHtmlBtn" class="btn btn-sm" type="button" disabled>HTML</button>
+          <button id="downloadJsonBtn" class="btn btn-sm" type="button" disabled>JSON</button>
+          <button id="downloadCsvBtn" class="btn btn-sm" type="button" disabled>CSV</button>
+          <button id="downloadSarifBtn" class="btn btn-sm" type="button" disabled>SARIF</button>
+          <button id="downloadSiemBtn" class="btn btn-sm" type="button" disabled title="Ekspor Elastic Common Schema (NDJSON) untuk SOC/SIEM">SIEM</button>
+          <button id="downloadTxtBtn" class="btn btn-sm" type="button" disabled>TXT</button>
+        </div>
+      </div>
+      <div id="summaryBox" class="summary hidden"></div>
+      <div id="categoryBox" class="categories hidden"></div>
+      <div id="findingsFilterBar" class="filter-bar">
+        <input id="findingSearchInput" type="text" placeholder="Cari modul atau deskripsi temuan..." aria-label="Cari temuan" />
+        <select id="severityFilter" aria-label="Filter tingkat bahaya">
+          <option value="">Semua Bahaya</option>
+          <option value="CRITICAL">CRITICAL</option>
+          <option value="HIGH">HIGH</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="LOW">LOW</option>
+          <option value="INFO">INFO</option>
+        </select>
+        <select id="triageFilter" aria-label="Filter status triage">
+          <option value="">Semua Status</option>
+          <option value="open">Open</option>
+          <option value="in_progress">In Progress</option>
+          <option value="fixed">Fixed</option>
+          <option value="false_positive">False Positive</option>
+          <option value="accepted_risk">Accepted Risk</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:110px;">Bahaya</th>
+              <th style="width:185px;">Bagian</th>
+              <th>Masalah Ditemukan</th>
+              <th style="width:155px;">Status Triage</th>
+              <th style="width:95px;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="findingsBody">
+            <tr><td colspan="5" class="empty-cell">Belum ada hasil. Masukkan link website di atas lalu klik <strong>Mulai Cek</strong>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="aiPanel">
+      <div class="panel-head">
+        <div class="ai-title-wrap">
+          <h2>Asisten Analisis AI (Gemini BYOK)</h2>
+          <span id="aiKeyBadge" class="badge st-idle">KEY BELUM DIATUR</span>
+        </div>
+        <div class="top-actions">
+          <button id="aiOpenSettingsInlineBtn" class="btn btn-sm" type="button">Atur API Key</button>
+          <button id="aiReanalyzeBtn" class="btn btn-sm hidden" type="button" disabled>Analisis Ulang</button>
+          <button id="aiAnalyzeBtn" class="btn btn-primary btn-sm" type="button" disabled>Analisis dengan AI</button>
+        </div>
+      </div>
+      <div class="ai-privacy-bar">
+        <strong>Privasi &amp; BYOK:</strong> Setiap pengguna memakai API Key Gemini sendiri di localhost. Cookie, token JWT, API key, dan kata sandi pada temuan <strong>disensor otomatis</strong> di server lokal sebelum dikirim ke Google Gemini.
+      </div>
+      <div id="aiAnalysisContainer" class="ai-analysis-container">
+        <p class="empty-note">Pilih atau jalankan pemindaian terlebih dahulu, lalu klik <strong>Analisis dengan AI</strong> untuk validasi <em>false positive</em>, korelasi risiko, urutan prioritas, dan solusi spesifik stack target.</p>
+      </div>
+      <div id="aiChatSection" class="ai-chat-section hidden">
+        <div class="ai-chat-head">
+          <h3>Tanya Asisten AI tentang Hasil Scan Ini</h3>
+          <button id="aiClearChatBtn" class="btn btn-sm" type="button">Bersihkan Chat</button>
+        </div>
+        <div class="ai-quick-prompts" id="aiQuickPrompts">
+          <button type="button" class="ai-chip" data-ai-prompt="Urutkan 3 perbaikan paling cepat (quick wins) yang paling berdampak dari hasil scan ini.">Quick wins perbaikan</button>
+          <button type="button" class="ai-chip" data-ai-prompt="Buatkan contoh konfigurasi server yang aman untuk memperbaiki temuan berisiko tinggi pada hasil scan ini.">Config perbaikan siap pakai</button>
+          <button type="button" class="ai-chip" data-ai-prompt="Jelaskan temuan utama dari hasil scan ini dalam bahasa non-teknis untuk laporan manajemen/klien.">Ringkasan untuk manajemen</button>
+          <button type="button" class="ai-chip" data-ai-prompt="Temuan mana saja yang paling mungkin false positive dan bagaimana cara memverifikasinya secara manual?">Cek potensi false positive</button>
+        </div>
+        <div id="aiChatMessages" class="ai-chat-messages" aria-live="polite">
+          <div class="ai-chat-empty">Ajukan pertanyaan spesifik tentang temuan di atas, atau klik salah satu pertanyaan cepat.</div>
+        </div>
+        <form id="aiChatForm" class="ai-chat-form">
+          <input id="aiChatInput" type="text" placeholder="Contoh: Buatkan header CSP yang cocok untuk website ini..." maxlength="2000" autocomplete="off" />
+          <button id="aiChatSendBtn" class="btn btn-primary btn-sm" type="submit">Kirim</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Cara Memperbaiki</h2>
+        <span class="muted">Muncul otomatis jika ditemukan masalah</span>
+      </div>
+      <div id="solutionsContainer">
+        <p class="empty-note">Panduan perbaikan akan muncul di sini setelah pemeriksaan selesai.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="trendPanel">
+      <div class="panel-head">
+        <h2>Tren Skor &amp; Ringkasan Keamanan</h2>
+        <span class="muted">Statistik historis seluruh pemindaian selesai</span>
+      </div>
+      <div id="trendStatsSummary" class="kpi-grid"></div>
+      <div id="trendChartWrap" class="trend-chart-wrap">
+        <p class="empty-note">Grafik tren skor akan muncul otomatis setelah ada minimal 1 pemindaian yang selesai.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Riwayat Cek</h2>
+        <div class="top-actions">
+          <button id="deleteAllBtn" class="btn btn-sm btn-danger" type="button" disabled>Hapus Semua</button>
+          <button id="refreshHistoryBtn" class="btn btn-sm" type="button">Muat Ulang</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Website</th>
+              <th style="width:100px;">Mode</th>
+              <th style="width:130px;">Status</th>
+              <th style="width:180px;">Temuan</th>
+              <th style="width:165px;">Waktu</th>
+              <th style="width:140px;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="6" class="empty-cell">Belum ada riwayat pemeriksaan.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Pengaturan BYOK Gemini API Key -->
+  <div id="aiSettingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="aiModalTitle">Pengaturan Gemini AI (BYOK)</h2>
+        <button id="aiCloseModalBtn" class="btn btn-sm" type="button" aria-label="Tutup pengaturan AI">Tutup</button>
+      </div>
+      <p class="muted" style="margin-top:0;">
+        Tempel <strong>Gemini API Key</strong> milik Anda sendiri (gratis di
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>).
+        Key hanya digunakan dari localhost Anda untuk membantu analisis akurasi temuan, dan tidak pernah disimpan ke database scan atau laporan ekspor.
+      </p>
+      <div class="modal-form">
+        <div class="field-group">
+          <label class="field-label" for="aiKeyInput">Gemini API Key</label>
+          <div class="ai-key-input-row">
+            <input id="aiKeyInput" type="password" placeholder="Tempel API Key Anda di sini (contoh: AIzaSy...)" autocomplete="off" spellcheck="false" />
+            <button id="aiKeyRevealBtn" class="btn btn-sm" type="button">Lihat</button>
+          </div>
+        </div>
+        <div class="ai-modal-grid">
+          <div class="field-group">
+            <label class="field-label" for="aiStorageMode">Lokasi Penyimpanan Key</label>
+            <select id="aiStorageMode">
+              <option value="browser">Browser ini saja (localStorage — tidak ditulis ke disk)</option>
+              <option value="server">Server lokal (database/.gemini_key — diabaikan Git)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="aiModelSelect">Model Gemini</label>
+            <select id="aiModelSelect">
+              <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Disarankan — cepat &amp; hemat kuota)</option>
+              <option value="gemini-3.8-flash">Gemini 3.8 Flash (Cepat &amp; paling baru)</option>
+              <option value="gemini-3.5-flash">Gemini 3.5 Flash (Cepat &amp; akurat)</option>
+              <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro Preview (Analisis paling mendalam)</option>
+            </select>
+          </div>
+        </div>
+        <div id="aiSettingsFeedback" class="ai-feedback hidden"></div>
+        <div class="modal-actions">
+          <button id="aiSaveKeyBtn" class="btn btn-primary btn-sm" type="button">Simpan Pengaturan</button>
+          <button id="aiTestKeyBtn" class="btn btn-sm" type="button">Tes Koneksi</button>
+          <button id="aiDeleteKeyBtn" class="btn btn-sm btn-danger" type="button">Hapus Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Urutan penting: keadaan.js dulu (state/els), app.js terakhir (titik masuk). -->
+  <script src="/static/js/panduan.js"></script>
+  <script src="/static/js/keadaan.js"></script>
+  <script src="/static/js/utilitas.js"></script>
+  <script src="/static/js/temuan.js"></script>
+  <script src="/static/js/ringkasan.js"></script>
+  <script src="/static/js/kategori.js"></script>
+  <script src="/static/js/ai.js"></script>
+  <script src="/static/js/antarmuka.js"></script>
+  <script src="/static/js/scan.js"></script>
+  <script src="/static/js/unduhan.js"></script>
+  <script src="/static/js/riwayat.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
