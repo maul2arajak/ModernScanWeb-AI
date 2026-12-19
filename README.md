@@ -8,7 +8,7 @@
                         Alat Cek Keamanan Website
 ```
 
-# ModernScanWeb v1.7.0 (Open-Source Local Edition)
+# ModernScanWeb (Open-Source Local Edition)
 
 **ModernScanWeb** adalah alat audit keamanan website berbasis web & terminal (CLI) yang bersifat **open-source** dan dijalankan secara **lokal** (tanpa sistem login/akun). Seluruh mode pemindaian (**Cek Cepat**, **Cek Web**, **SQLMap**, **Cek Lengkap**) dan target lab lokal langsung aktif tanpa perlu setting `.env` manual.
 
